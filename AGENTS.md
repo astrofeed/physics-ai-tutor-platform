@@ -4,6 +4,9 @@
 
 Whenever you make changes to the codebase, update this file to reflect the changes.
 
+Presentation and Report AI CSV selection is shared across result pages. The bulk
+selection control affects only the visible page; Export CSV includes every selected job.
+
 ### Report Grading Split-Pane & Multi-Grader Workflow
 
 Lead each page note with the observation in body text. Keep source, quotation and rubric metadata behind a keyboard-accessible disclosure; page-only and staff-review notices remain visible. The numbered control navigates independently of the disclosure. Copy visible includes supporting evidence only for expanded notes in visible layers.

@@ -17,10 +17,18 @@ export function useRowSelection() {
     });
   }, []);
 
-  const selectAll = useCallback((ids: string[]) => setSelected(new Set(ids)), []);
-  const clear = useCallback(() => setSelected(new Set()), []);
+  const setPageSelection = useCallback((ids: string[], checked: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const id of ids) {
+        if (checked) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
+  }, []);
 
-  return { selected, toggle, selectAll, clear };
+  return { selected, toggle, setPageSelection };
 }
 
 /**
