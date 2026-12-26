@@ -64,7 +64,7 @@ export function JobList({
   onPageChange: (page: number) => void;
   onRefresh: () => void;
 }) {
-  const { selected, toggle, selectAll, clear } = useRowSelection();
+  const { selected, toggle, setPageSelection } = useRowSelection();
   const { exporting, exportIds } = useCsvExport<PresentationJobDetail>(
     "/api/presentation-grading/jobs",
     "presentation-grading.csv",
@@ -117,9 +117,9 @@ export function JobList({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => (allSelected ? clear() : selectAll(jobs.map((job) => job.id)))}
+            onClick={() => setPageSelection(jobs.map((job) => job.id), !allSelected)}
           >
-            {allSelected ? "Clear selection" : "Select all"}
+            {allSelected ? "Clear this page" : "Select all on this page"}
           </Button>
           <Button
             variant="outline"
