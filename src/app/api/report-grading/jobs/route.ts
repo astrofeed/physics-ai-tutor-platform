@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { gradingJobListViewSchema } from "@/lib/validators/grading-job-list";
 import { requireApiRole, isErrorResponse } from "@/lib/api-auth";
 import { STAFF_ROLES } from "@/lib/constants";
 import { parseJobListFilter } from "@/lib/presentation-roster";
 import { consumeActionRateLimit } from "@/lib/services/action-rate-limit";
 import {
   createReportJob,
+  listReportJobIds,
   listReportJobs,
   type ReportReviewFilter,
 } from "@/lib/services/report-grading-service";
@@ -36,18 +38,19 @@ export async function GET(request: Request) {
   if (isErrorResponse(auth)) return auth;
 
   const { searchParams } = new URL(request.url);
-  const page = Math.max(1, Number(searchParams.get("page")) || 1);
-  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize")) || 20));
+  const view = gradingJobListViewSchema.safeParse(searchParams.get("view") ?? undefined);
+  if (!view.success) return NextResponse.json({ error: "Invalid job list view" }, { status: 400 });
   const rawReview = searchParams.get("review");
   const reviewFilter: ReportReviewFilter =
     rawReview === "my_ungraded" || rawReview === "none_graded" ? rawReview : "all";
+  const filter = { ...parseJobListFilter(searchParams), reviewFilter };
+  if (view.data === "ids") {
+    return NextResponse.json({ data: { ids: await listReportJobIds(filter, auth.user.id) } });
+  }
 
-  const result = await listReportJobs(
-    page,
-    pageSize,
-    { ...parseJobListFilter(searchParams), reviewFilter },
-    auth.user.id
-  );
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+  const pageSize = Math.min(50, Math.max(1, Number(searchParams.get("pageSize")) || 20));
+  const result = await listReportJobs(page, pageSize, filter, auth.user.id);
   return NextResponse.json({ data: result });
 }
 

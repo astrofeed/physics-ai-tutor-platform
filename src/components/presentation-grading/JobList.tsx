@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Download, ListChecks, Loader2, RotateCcw } from "lucide-react";
+import { ListChecks, Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { LoadingSpinner } from "@/components/ui/loading-spinner";
 import { Pagination } from "@/components/ui/pagination";
+import { GradingCsvActions } from "@/components/grading/GradingCsvActions";
 import type {
   PresentationJobDetail,
   PresentationJobSummary,
@@ -64,13 +65,26 @@ export function JobList({
   onPageChange: (page: number) => void;
   onRefresh: () => void;
 }) {
-  const { selected, toggle, setPageSelection } = useRowSelection();
+  const endpoint = "/api/presentation-grading/jobs";
+  const { selected, selecting, toggle, selectAll, clear } = useRowSelection(
+    endpoint, filterProps.search, filterProps.group
+  );
   const { exporting, exportIds } = useCsvExport<PresentationJobDetail>(
-    "/api/presentation-grading/jobs",
+    endpoint,
     "presentation-grading.csv",
     presentationJobsToCsv
   );
-  const allSelected = jobs.length > 0 && jobs.every((job) => selected.has(job.id));
+  const csvActions = (
+    <GradingCsvActions
+      selectedCount={selected.size}
+      canSelect={totalCount > 0}
+      selecting={selecting}
+      exporting={exporting}
+      onSelectAll={selectAll}
+      onClear={clear}
+      onExport={() => void exportIds(Array.from(selected))}
+    />
+  );
 
   const filtered = filterProps.search !== "" || filterProps.group !== null;
   const filters = (
@@ -93,6 +107,7 @@ export function JobList({
     return (
       <div className="space-y-4">
         {filters}
+        {selected.size > 0 && <div className="flex flex-wrap gap-2">{csvActions}</div>}
         <EmptyState
           icon={ListChecks}
           title={filtered ? "No matching results" : "No grading jobs yet"}
@@ -114,26 +129,7 @@ export function JobList({
         </CardTitle>
         <div className="flex w-full flex-1 flex-wrap items-center justify-end gap-2 sm:w-auto">
           {filters}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setPageSelection(jobs.map((job) => job.id), !allSelected)}
-          >
-            {allSelected ? "Clear this page" : "Select all on this page"}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={selected.size === 0 || exporting}
-            onClick={() => void exportIds(Array.from(selected))}
-          >
-            {exporting ? (
-              <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="mr-1.5 h-4 w-4" />
-            )}
-            Export CSV{selected.size > 0 ? ` (${selected.size})` : ""}
-          </Button>
+          {csvActions}
         </div>
       </CardHeader>
       <CardContent className="p-0">
@@ -146,6 +142,7 @@ export function JobList({
                   aria-label={`Select ${job.topic} for CSV export`}
                   className="h-4 w-4 accent-blue-600"
                   checked={selected.has(job.id)}
+                  disabled={selecting}
                   onChange={() => toggle(job.id)}
                 />
               </label>

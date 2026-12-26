@@ -171,18 +171,31 @@ async function jobSearchFilter(query: string): Promise<Prisma.PresentationGradin
   };
 }
 
-export async function listPresentationJobs(
-  page: number,
-  pageSize: number,
-  filter: JobListFilter = {}
-) {
+async function presentationJobsWhere(filter: JobListFilter) {
   const conditions = await Promise.all([
     ...(filter.query ? [jobSearchFilter(filter.query)] : []),
     ...(filter.group !== undefined
       ? [rosterJobFilter({ kind: "group", number: filter.group })]
       : []),
   ]);
-  const where = conditions.length > 0 ? { AND: conditions } : undefined;
+  return conditions.length > 0 ? { AND: conditions } : undefined;
+}
+
+export async function listPresentationJobIds(filter: JobListFilter) {
+  const jobs = await prisma.presentationGradingJob.findMany({
+    where: await presentationJobsWhere(filter),
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  return jobs.map(({ id }) => id);
+}
+
+export async function listPresentationJobs(
+  page: number,
+  pageSize: number,
+  filter: JobListFilter = {}
+) {
+  const where = await presentationJobsWhere(filter);
   const [jobs, totalCount] = await Promise.all([
     prisma.presentationGradingJob.findMany({
       where,
