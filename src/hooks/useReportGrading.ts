@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useQueryErrorToast } from "@/hooks/useQueryErrorToast";
 import { api } from "@/lib/api-client";
+import { gradingJobFilterParams } from "@/lib/presentation-roster";
 import type { ReportJobDetail, ReportJobSummary } from "@/lib/report-grading";
 import type { RubricState } from "@/types/presentation-grading";
 
@@ -83,10 +84,9 @@ export function useReportJobs() {
   const query = useQuery({
     queryKey: ["report-grading", "jobs", page, debouncedSearch, group, reviewFilter],
     queryFn: async () => {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(JOBS_PAGE_SIZE) });
-      if (debouncedSearch) params.set("q", debouncedSearch);
-      if (group !== null) params.set("group", String(group));
-      if (reviewFilter !== "all") params.set("review", reviewFilter);
+      const params = gradingJobFilterParams(debouncedSearch, group, reviewFilter);
+      params.set("page", String(page));
+      params.set("pageSize", String(JOBS_PAGE_SIZE));
       return (await api.get<{ data: { jobs: ReportJobSummary[]; totalCount: number } }>(
         `/api/report-grading/jobs?${params}`
       )).data;

@@ -4,8 +4,9 @@
 
 Whenever you make changes to the codebase, update this file to reflect the changes.
 
-Presentation and Report AI CSV selection is shared across result pages. The bulk
-selection control affects only the visible page; Export CSV includes every selected job.
+Presentation and Report AI **Select all** selects every job matching the current
+search and filters across all result pages. **Clear selection** clears all pages,
+and **Export CSV** includes every selected job.
 
 ### Report Grading Split-Pane & Multi-Grader Workflow
 

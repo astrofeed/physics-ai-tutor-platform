@@ -225,6 +225,14 @@ export function parseJobListFilter(searchParams: URLSearchParams): JobListFilter
   };
 }
 
+export function gradingJobFilterParams(search: string, group: number | null, review = "all") {
+  const params = new URLSearchParams();
+  if (search.trim()) params.set("q", search.trim());
+  if (group !== null) params.set("group", String(group));
+  if (review !== "all") params.set("review", review);
+  return params;
+}
+
 /**
  * Reads a job-list search as a roster group or presentation date, so that
  * "1", "group 1" and "Group 01" find Group 1 only (not Groups 10–19) and

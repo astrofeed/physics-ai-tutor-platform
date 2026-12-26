@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useQueryErrorToast } from "@/hooks/useQueryErrorToast";
 import { api } from "@/lib/api-client";
+import { gradingJobFilterParams } from "@/lib/presentation-roster";
 import type {
   PresentationJobDetail,
   PresentationJobSummary,
@@ -79,9 +80,9 @@ export function usePresentationJobs() {
   const query = useQuery({
     queryKey: ["presentation-grading", "jobs", page, debouncedSearch, group],
     queryFn: async () => {
-      const params = new URLSearchParams({ page: String(page), pageSize: String(JOBS_PAGE_SIZE) });
-      if (debouncedSearch) params.set("q", debouncedSearch);
-      if (group !== null) params.set("group", String(group));
+      const params = gradingJobFilterParams(debouncedSearch, group);
+      params.set("page", String(page));
+      params.set("pageSize", String(JOBS_PAGE_SIZE));
       return (await api.get<{ data: { jobs: PresentationJobSummary[]; totalCount: number } }>(
         `/api/presentation-grading/jobs?${params}`
       )).data;
