@@ -132,12 +132,7 @@ async function jobSearchFilter(query: string): Promise<Prisma.ReportGradingJobWh
   };
 }
 
-export async function listReportJobs(
-  page: number,
-  pageSize: number,
-  filter: ReportJobListFilter = {},
-  viewerUserId?: string
-) {
+async function reportJobsWhere(filter: ReportJobListFilter, viewerUserId?: string) {
   const reviewConditions: Prisma.ReportGradingJobWhereInput[] = [];
   if (filter.reviewFilter === "my_ungraded" && viewerUserId) {
     reviewConditions.push({
@@ -160,7 +155,25 @@ export async function listReportJobs(
       : []),
   ]);
   const allConditions = [...conditions, ...reviewConditions];
-  const where = allConditions.length > 0 ? { AND: allConditions } : undefined;
+  return allConditions.length > 0 ? { AND: allConditions } : undefined;
+}
+
+export async function listReportJobIds(filter: ReportJobListFilter, viewerUserId: string) {
+  const jobs = await prisma.reportGradingJob.findMany({
+    where: await reportJobsWhere(filter, viewerUserId),
+    orderBy: { createdAt: "desc" },
+    select: { id: true },
+  });
+  return jobs.map(({ id }) => id);
+}
+
+export async function listReportJobs(
+  page: number,
+  pageSize: number,
+  filter: ReportJobListFilter = {},
+  viewerUserId?: string
+) {
+  const where = await reportJobsWhere(filter, viewerUserId);
   const [jobs, totalCount] = await Promise.all([
     prisma.reportGradingJob.findMany({
       where,
